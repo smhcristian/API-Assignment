@@ -1,0 +1,141 @@
+openapi: 3.0.3
+info:
+  title: "Movie Theater Reservation API"
+  description: "This API manages reservations for the movie ticket booking process. It allows a client to create, view, update, and cancel reservations."
+  version: "1.0.0"
+servers:
+  - url: "https://api.movietheater.com/v1"
+    description: "Production server"
+paths:
+  /reservations:
+  post:
+      summary: "Create a new reservation"
+      description: "Create a new reservation for a movie ticket during a specific showtime."
+      tags:
+        - "Reservations"
+      requestBody:
+      description: "Reservation details like showtime ID, seat numbers, and customer information."
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ReservationRequest"
+      responses:
+        '201':
+          description: "Reservation created successfully. Returns the reservation details."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationResponse"
+        '409':
+          description: "Conflict. The requested seats are already booked."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+/reservations/{reservationId}:
+    get:
+      summary: "Get reservation details"
+      description: "Retrieve the details of a specific reservation by its ID."
+      tags:
+        - "Reservations"
+      parameters:
+        - name: "reservationId"
+          in: "path"
+          required: true
+          description: "The ID of the reservation to retrieve."
+          schema:
+            type: "string"
+            example: "resv_12345"
+      responses:
+        '200':
+          description: "Reservation details retrieved successfully."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationResponse"
+        '404':
+          description: "Reservation not found."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      summary: "Cancel a reservation"
+      description: "Cancel an existing reservation by its ID. Releases the booked seats to be available for others."
+      tags:
+        - "Reservations"
+      parameters:
+        - name: "reservationId"
+          in: "path"
+          required: true
+          description: "The ID of the reservation to cancel."
+          schema:
+            type: "string"
+            example: "resv_12345"
+      responses:
+        '204':
+          description: "Reservation canceled successfully."
+        '404':
+          description: "Reservation not found. There is no reservation with the provided ID."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        '400':
+          description: "Bad Request. The reservation cannot be canceled (e.g., showtime already started)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  schemas:
+    ReservationRequest:
+      type: "object"
+      properties:
+        showtimeId:
+          type: "string"
+          description: "The unique ID for the specific movie showtime."
+          example: "sh_101"
+        selectedSeats:
+          type: "array"
+          items:
+            type: "string"
+          description: "An array of seat identifiers to be held."
+          example: ["F5", "F6"]
+      required:
+        - "showtimeId"
+        - "selectedSeats"
+    ReservationResponse:
+      type: "object"
+      properties:
+        reservationId:
+          type: "string"
+          description: "The unique ID for this hold."
+          example: "R_ABC123"
+        status:
+          type: "string"
+          enum: ["holding", "expired", "booked"]
+          example: "holding"
+        totalPrice:
+          type: "number"
+          format: "double"
+          description: "The total price for the selected seats."
+          example: 28.50
+        expiresAt:
+          type: "string"
+          format: "date-time"
+          description: "The UTC timestamp when this hold will automatically expire."
+          example: "2025-10-22T11:45:00Z"
+          
+    ErrorResponse:
+      type: "object"
+      properties:
+        code:
+          type: "string"
+          description: "An internal error code."
+          example: "SEATS_UNAVAILABLE"
+        message:
+          type: "string"
+          description: "An error message."
+          example: "One or more selected seats are no longer available."
